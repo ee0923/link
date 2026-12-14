@@ -1,0 +1,14 @@
+{
+  "desktop": {
+    "repository": "mattermost/desktop",
+    "tag": "v6.4.2",
+    "commit": "b5ec28a2031e94deea82a89190fae9e0d3467e1c",
+    "node": "24.16.0"
+  },
+  "mobile": {
+    "repository": "mattermost/mattermost-mobile",
+    "tag": "v2.46.2",
+    "commit": "abc2c164da57add8a21228f82de89d3f45127070",
+    "node": "24.15.0"
+  }
+}

@@ -1,0 +1,80 @@
+name: Build Link
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: link-images
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+jobs:
+  build:
+    name: Link Linux ${{ matrix.arch }}
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    env:
+      ARCH: ${{ matrix.arch }}
+      GOTELEMETRY: 'off'
+      GOTOOLCHAIN: local
+      CGO_ENABLED: '0'
+      NODE_OPTIONS: --max-old-space-size=8192
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch locked source
+        run: bash scripts/prepare-source.sh
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: source/.nvmrc
+          package-manager-cache: false
+      - uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Verify and apply Link
+        env:
+          CUSTOMIZE_SCRIPT: ${{ secrets.CUSTOMIZE_SCRIPT }}
+        run: bash scripts/customize.sh
+      - name: Build Web
+        run: bash scripts/web.sh
+      - name: Compile Team Edition and run offline probes
+        run: bash scripts/server.sh
+      - name: Package and smoke test with PostgreSQL
+        run: bash scripts/image.sh
+      - name: Push tested architecture
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish.sh push
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Publish and verify image index
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish.sh index

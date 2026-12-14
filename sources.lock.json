@@ -1,0 +1,5 @@
+{
+  "repository": "https://github.com/mattermost/mattermost.git",
+  "ref": "v12.1.1",
+  "commit": "e3b9a7f69af5aab484992cbec2f3f98bba40e597"
+}
